@@ -1,62 +1,515 @@
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta charset="utf-8">
-        <meta http-equiv="X-UA-Compatible" content="IE=edge">
-        <title>Krithick</title>
-        <meta name="description" content="Krithick's Portfolio">
-        <meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no">
-        <link rel="stylesheet" href="style.css">
-		 <link rel="shortcut icon" type="image/png" href="favicon.png"/>
-        <script src="https://kit.fontawesome.com/64d58efce2.js"></script>
-        <script>
-        var i = 0;
-            var txt = 'HELLO WORLD !'; /* The text */
-            var speed = 70; /* The speed/duration of the effect in milliseconds */
-            
-            function typeWriter() {
-              if (i < txt.length) {
-                document.getElementById("title").innerHTML += txt.charAt(i);
-                i++;
-                setTimeout(typeWriter, speed);
-              }
-            }</script>
-    </head>
-    <body onload="typeWriter()">
-       <section class="banner" id="sec">
-           <header>
-               <a href="#" class="logo">Krithick</a>
-               <div id="toggle" onclick="toggle()"></div>
-           </header>
-           <div class="content">
-               <h2 id="title"></h2>
-               <br><h2>I am <span>Krithick</span></h2>
-               <p>Hi Guys, I am a Cyber-Security Enthusiast,Web-Penetration Tester,Developer.</p>
-                <a href="./about.html">Know More</a>
-            </div>
-            <ul class="sci">
-                <li><a href="https://www.facebook.com/krithick.kalyan/" target="_blank"><img src="./facebook.png"></i></a></li>
-                <li><a href="https://twitter.com/Krithick1423" target="_blank"><img src="./twitter.png"></i></a></li>
-                <li><a href="https://www.instagram.com/_____krithick_____/" target="_blank"><img src="./instagram.png"></i></a></li>
-                <li><a href="https://github.com/krithick14/" target="_blank"><img src="./github.png"></i></a></li>
-                <li><a href="https://www.linkedin.com/in/krithickkalyan" target="_blank"><img src="./linkedin.png"></i></a></li>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Krithick Kalyan T — Embedded Software Engineer</title>
+  <meta name="description" content="Embedded software engineer building safety-critical medical device software on dual-core microcontrollers — TouchGFX, FreeRTOS, OpenAMP and Embedded Linux.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0a0b">
+  <link rel="canonical" href="https://krithick14.github.io/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Krithick Kalyan T">
+  <meta property="og:title" content="Krithick Kalyan T — Embedded Software Engineer">
+  <meta property="og:description" content="Safety-critical medical device software on dual-core microcontrollers. TouchGFX, FreeRTOS, OpenAMP and Embedded Linux.">
+  <meta property="og:url" content="https://krithick14.github.io/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Krithick Kalyan T — Embedded Software Engineer">
+  <meta name="twitter:description" content="Safety-critical medical device software on dual-core microcontrollers.">
+
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script>document.documentElement.classList.add('js');</script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Krithick Kalyan T",
+    "url": "https://krithick14.github.io/",
+    "jobTitle": "Embedded Software Engineer",
+    "description": "Embedded software engineer building safety-critical medical device software on dual-core microcontrollers.",
+    "sameAs": [
+      "https://www.linkedin.com/in/krithickkalyan/",
+      "https://github.com/krithick14/"
+    ],
+    "knowsAbout": [
+      "Embedded systems",
+      "C",
+      "C++",
+      "Python",
+      "FreeRTOS",
+      "TouchGFX",
+      "Embedded Linux",
+      "TensorFlow Lite"
+    ]
+  }
+  </script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="grid-overlay" aria-hidden="true"></div>
+  <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="wordmark" href="#top">krithick<span class="wordmark-dot">.</span></a>
+
+      <nav class="nav-desktop" aria-label="Primary">
+        <a href="#about">About</a>
+        <a href="#skills">Skills</a>
+        <a href="#work">Work</a>
+        <a href="#security">Security</a>
+        <a href="#experience">Experience</a>
+        <a href="#contact">Contact</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-ghost btn-sm header-cta" href="https://www.linkedin.com/in/krithickkalyan/" target="_blank" rel="noopener noreferrer">
+          LinkedIn
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-nav" aria-label="Open menu">
+          <span class="nav-toggle-box" aria-hidden="true"><span></span><span></span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-mobile" id="mobile-nav" aria-label="Mobile" aria-hidden="true" inert>
+    <a href="#about"><span aria-hidden="true">01</span>About</a>
+    <a href="#skills"><span aria-hidden="true">02</span>Skills</a>
+    <a href="#work"><span aria-hidden="true">03</span>Work</a>
+    <a href="#security"><span aria-hidden="true">04</span>Security</a>
+    <a href="#experience"><span aria-hidden="true">05</span>Experience</a>
+    <a href="#contact"><span aria-hidden="true">06</span>Contact</a>
+    <div class="nav-mobile-footer">
+      <a href="https://www.linkedin.com/in/krithickkalyan/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a href="https://github.com/krithick14/" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </nav>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true">//</span> embedded software engineer <span class="eyebrow-sep" aria-hidden="true">·</span> technical lead</p>
+          <h1 id="hero-title">Krithick<br><span>Kalyan&nbsp;T</span></h1>
+          <p class="hero-lead">I build embedded software for medical devices: clinical interfaces on one core, microsecond-level control on the other, and the occasional ML model squeezed onto a microcontroller.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#work">
+              View selected work
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="https://www.linkedin.com/in/krithickkalyan/" target="_blank" rel="noopener noreferrer">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.125 2.062 2.062 0 0 1 0 4.125zM7.119 20.452H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.225 0z" fill="currentColor"/></svg>
+              LinkedIn
+            </a>
+          </div>
+          <ul class="hero-meta" role="list">
+            <li>medical devices</li>
+            <li>embedded linux</li>
+            <li>applied ml</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual">
+          <figure class="schematic">
+            <div class="schematic-meta"><span>FIG. 01</span><span>DUAL-CORE</span></div>
+            <svg viewBox="0 0 520 440" role="img" aria-label="Diagram of a dual-core device: a Cortex-M7 application core driving the display, a Cortex-M4 control core handling sensors, linked by OpenAMP inter-core messaging.">
+              <defs>
+                <marker id="s-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M0 0 8 4 0 8z" fill="rgba(122,162,255,.75)"/>
+                </marker>
+              </defs>
+
+              <path class="s-corner" d="M20 34v-14h14M500 34v-14h-14M20 406v14h14M500 406v14h-14" />
+
+              <rect class="s-block" x="36" y="64" width="300" height="104" rx="8"/>
+              <text class="s-label-strong" x="54" y="94">CORTEX-M7</text>
+              <text class="s-sub" x="54" y="112">application · touchgfx gui</text>
+              <path class="s-line" d="M54 138h96M54 148h56"/>
+              <circle class="s-dot" cx="312" cy="94" r="3"/>
+
+              <rect class="s-block" x="36" y="272" width="300" height="104" rx="8"/>
+              <text class="s-label-strong" x="54" y="302">CORTEX-M4</text>
+              <text class="s-sub" x="54" y="320">safety · real-time control</text>
+              <path class="s-line" d="M54 346h72M54 356h40"/>
+              <circle class="s-dot" cx="312" cy="302" r="3"/>
+
+              <rect class="s-block" x="380" y="64" width="104" height="104" rx="8"/>
+              <text class="s-label" x="396" y="94">DISPLAY</text>
+              <text class="s-sub" x="396" y="112">clinical ui</text>
+              <path class="s-line" d="M396 138h72"/>
+
+              <rect class="s-block" x="380" y="272" width="104" height="104" rx="8"/>
+              <text class="s-label" x="396" y="302">SENSORS</text>
+              <text class="s-sub" x="396" y="320">telemetry</text>
+              <path class="s-line" d="M396 346h48"/>
+
+              <path class="s-line" d="M336 116h44" marker-end="url(#s-arrow)"/>
+              <path class="s-line" d="M336 324h44" marker-end="url(#s-arrow)"/>
+
+              <path class="s-channel" d="M186 168v104" />
+              <rect class="s-node" x="181" y="215" width="10" height="10" rx="2"/>
+              <text class="s-accent" x="204" y="222">OpenAMP</text>
+              <text class="s-sub" x="204" y="238">shared memory · ipc</text>
+
+              <path class="s-line s-faint" d="M36 400h448"/>
+              <text class="s-sub" x="36" y="424">watchdog · secure element · sd logging</text>
+            </svg>
+            <figcaption class="schematic-caption">// gui on cm7 · control on cm4</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="section-index" aria-hidden="true">01</p>
+          <div>
+            <h2 id="about-title">About</h2>
+            <p class="section-lead">Four years of shipping software where a missed deadline is a patient-safety event, not a bug ticket.</p>
+          </div>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-copy reveal">
+            <p>I'm an embedded software engineer working on safety-critical medical devices. Most of my days are spent on dual-core STM32 hardware, splitting the work between a TouchGFX interface that clinicians depend on and a real-time control loop that cannot afford to miss a deadline.</p>
+            <p>In practice that means FreeRTOS scheduling, OpenAMP messaging between cores, and logging that survives a power cut mid-procedure. Before this I worked across the stack — Embedded Linux and GStreamer on a tablet endoscope, a sleep-therapy analytics engine, Android companions, and the web UI for a device gateway.</p>
+            <p>Away from work I train vision models, poke at web application security, and keep a small aquarium storefront project alive.</p>
+          </div>
+
+          <div class="stats reveal">
+            <dl class="stat-grid">
+              <div class="stat">
+                <dt class="stat-label">years in medical devices</dt>
+                <dd class="stat-value" data-count="4" data-suffix="+">4+</dd>
+              </div>
+              <div class="stat">
+                <dt class="stat-label">clinical GUI screens</dt>
+                <dd class="stat-value" data-count="15" data-suffix="+">15+</dd>
+              </div>
+              <div class="stat">
+                <dt class="stat-label">images curated</dt>
+                <dd class="stat-value" data-count="20" data-suffix="k">20k</dd>
+              </div>
+              <div class="stat">
+                <dt class="stat-label">vulnerabilities disclosed</dt>
+                <dd class="stat-value" data-count="20" data-suffix="+">20+</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="skills" aria-labelledby="skills-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="section-index" aria-hidden="true">02</p>
+          <div>
+            <h2 id="skills-title">Skills</h2>
+            <p class="section-lead">The tools I reach for, grouped by where they sit in the stack.</p>
+          </div>
+        </div>
+
+        <div class="skill-grid">
+          <article class="skill-card reveal">
+            <h3>Embedded</h3>
+            <ul class="chips" role="list">
+              <li>Embedded Linux</li>
+              <li>FreeRTOS</li>
+              <li>OpenAMP</li>
+              <li>STM32H7</li>
+              <li>TouchGFX</li>
+              <li>FatFs</li>
+              <li>GStreamer</li>
+              <li>SPI / I²C</li>
             </ul>
-       </section>
-       
-       <div id="navigation">
-        <ul>
-            <li><a href="#">Home</a></li>
-            <li><a href="about.html">About</a></li>
-        </ul>
-       </div>
-       <script type="text/javascript">
-       function toggle(){
-           var sec = document.getElementById('sec');
-           var nav = document.getElementById('navigation');
-           sec.classList.toggle('active');
-           nav.classList.toggle('active');
-       }
-       </script>
-       
-    </body>
+          </article>
+
+          <article class="skill-card reveal">
+            <h3>Languages</h3>
+            <ul class="chips" role="list">
+              <li>C</li>
+              <li>C++</li>
+              <li>Python</li>
+              <li>Shell</li>
+              <li>HTML / CSS / JS</li>
+            </ul>
+          </article>
+
+          <article class="skill-card reveal">
+            <h3>Cloud &amp; security</h3>
+            <ul class="chips" role="list">
+              <li>AWS S3</li>
+              <li>IoT Hub</li>
+              <li>Firewall / NIDPS / SIEM</li>
+              <li>Secure element auth</li>
+              <li>Signed firmware</li>
+            </ul>
+          </article>
+
+          <article class="skill-card reveal">
+            <h3>ML &amp; vision</h3>
+            <ul class="chips" role="list">
+              <li>YOLO</li>
+              <li>TensorFlow Lite</li>
+              <li>DSP / FFT</li>
+              <li>Dataset curation</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="work" aria-labelledby="work-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="section-index" aria-hidden="true">03</p>
+          <div>
+            <h2 id="work-title">Selected work</h2>
+            <p class="section-lead">Independent projects, plus the code running this page.</p>
+          </div>
+        </div>
+
+        <ol class="work-list">
+          <li class="reveal">
+            <div class="work-item">
+              <span class="work-index" aria-hidden="true">01</span>
+              <div class="work-body">
+                <h3 class="work-title">EndoSmart</h3>
+                <p class="work-desc">Real-time endoscopy image classification. A YOLO model sorts endoscopic frames into ulcerative colitis, polyps, esophagitis and normal, trained on a 20,000-image dataset assembled from open sources.</p>
+                <ul class="work-tags" role="list"><li>YOLO</li><li>Python</li><li>medical imaging</li></ul>
+              </div>
+            </div>
+          </li>
+
+          <li class="reveal">
+            <div class="work-item">
+              <span class="work-index" aria-hidden="true">02</span>
+              <div class="work-body">
+                <h3 class="work-title">ClearWay</h3>
+                <p class="work-desc">Emergency-vehicle pre-emption at traffic signals. A TensorFlow Lite detector runs on a microcontroller, watches roadside video and asks the signal controller for right-of-way without human intervention.</p>
+                <ul class="work-tags" role="list"><li>TensorFlow Lite</li><li>edge inference</li><li>embedded</li></ul>
+              </div>
+            </div>
+          </li>
+
+          <li class="reveal">
+            <a class="work-item" href="./OceanDreams/" target="_blank" rel="noopener noreferrer">
+              <span class="work-index" aria-hidden="true">03</span>
+              <div class="work-body">
+                <h3 class="work-title">OceanDreams <span class="work-badge">live</span></h3>
+                <p class="work-desc">A storefront for aquarium livestock and equipment — catalogue, cart and order flow, built as a static front end with JSON-backed product data.</p>
+                <ul class="work-tags" role="list"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
+              </div>
+              <span class="work-arrow" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </a>
+          </li>
+
+          <li class="reveal">
+            <a class="work-item" href="https://github.com/krithick14/krithick14.github.io" target="_blank" rel="noopener noreferrer">
+              <span class="work-index" aria-hidden="true">04</span>
+              <div class="work-body">
+                <h3 class="work-title">This site <span class="work-badge">no build</span></h3>
+                <p class="work-desc">The page you're reading: one HTML file, one stylesheet, one small script. No framework, no bundler, no trackers.</p>
+                <ul class="work-tags" role="list"><li>vanilla JS</li><li>CSS</li><li>accessibility</li></ul>
+              </div>
+              <span class="work-arrow" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </a>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="security" aria-labelledby="security-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="section-index" aria-hidden="true">04</p>
+          <div>
+            <h2 id="security-title">Security engineering</h2>
+            <p class="section-lead">Not a separate hobby — part of shipping a device that connects to hospital networks.</p>
+          </div>
+        </div>
+
+        <div class="security-grid">
+          <article class="sec-card reveal">
+            <p class="sec-label">disclosure</p>
+            <h3>Responsible reporting</h3>
+            <p>Found and reported 20+ vulnerabilities across public web properties, working with the owners to get them fixed rather than published.</p>
+          </article>
+
+          <article class="sec-card reveal">
+            <p class="sec-label">network</p>
+            <h3>Defence in depth</h3>
+            <p>Configured firewall policy, NIDPS/HIDPS and SIEM integration for connected medical devices in the field.</p>
+          </article>
+
+          <article class="sec-card reveal">
+            <p class="sec-label">hardware</p>
+            <h3>Accessory identity</h3>
+            <p>Integrated secure-element authentication so counterfeit accessories cannot talk to the device, with encrypted session and usage tracking.</p>
+          </article>
+
+          <article class="sec-card reveal">
+            <p class="sec-label">firmware</p>
+            <h3>Signed updates</h3>
+            <p>Built an SD-card field update path with image authentication and integrity verification before anything is flashed.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="experience" aria-labelledby="experience-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="section-index" aria-hidden="true">05</p>
+          <div>
+            <h2 id="experience-title">Experience</h2>
+            <p class="section-lead">Four years across medical device software, from intern to technical lead.</p>
+          </div>
+        </div>
+
+        <div class="timeline">
+          <article class="job reveal">
+            <div class="job-meta">
+              <p class="job-period">2025 — present</p>
+              <p class="job-context">dual-core stm32h7 · touchgfx</p>
+            </div>
+            <div class="job-detail">
+              <h3 class="job-role">Technical Lead</h3>
+              <ul>
+                <li>Lead the GUI and application layer of a dual-core STM32H7 medical device, delivering 15+ clinical screens from splash through treatment monitoring, alerts and diagnostics.</li>
+                <li>Designed the core split: interface and application logic on the Cortex-M7, safety-critical real-time control on the Cortex-M4, with OpenAMP carrying inter-core messages.</li>
+                <li>Built custom TouchGFX widgets for therapy parameter adjustment, countdown timers and safety popups, backed by hardware-accelerated 2D rendering.</li>
+                <li>Added hardware-backed accessory authentication and two-tier logging — SD card primary, EEPROM circular buffer fallback — that survives power loss.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="job reveal">
+            <div class="job-meta">
+              <p class="job-period">2024 — 2025</p>
+              <p class="job-context">embedded linux · gstreamer</p>
+            </div>
+            <div class="job-detail">
+              <h3 class="job-role">Senior Software Engineer</h3>
+              <ul>
+                <li>Led the browser-based UI for a medical device gateway used to manage network and device functions.</li>
+                <li>Brought up Embedded Linux on a tablet endoscope, with a GStreamer pipeline capturing FPGA video over PCIe to the framebuffer without dropped frames.</li>
+                <li>Wrote a bit-banged SPI driver to hold a continuous clock between tablet and FPGA, and an SD-card firmware update flow with image authentication.</li>
+                <li>Implemented dual-tier logging with automatic drain from EEPROM back to SD on the next boot.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="job reveal">
+            <div class="job-meta">
+              <p class="job-period">2022 — 2024</p>
+              <p class="job-context">dsp · cloud integration</p>
+            </div>
+            <div class="job-detail">
+              <h3 class="job-role">Software Engineer</h3>
+              <ul>
+                <li>Built the analytics engine for a sleep-therapy device, classifying apnea events from on-board sensor telemetry and triggering real-time pressure adjustments.</li>
+                <li>Designed snore detection with DSP — frequency filtering and FFT — to separate snoring patterns from background noise.</li>
+                <li>Integrated cloud storage and device telemetry, and hardened the device stack with firewall rules, NIDPS/HIDPS and SIEM.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="job reveal">
+            <div class="job-meta">
+              <p class="job-period">2021 — 2022</p>
+              <p class="job-context">android · endoscopy</p>
+            </div>
+            <div class="job-detail">
+              <h3 class="job-role">Engineering Intern</h3>
+              <ul>
+                <li>Contributed to the Android companion app for a portable endoscopy system.</li>
+                <li>Built a runtime estimator that converts battery level and current draw into remaining procedure time for clinicians.</li>
+                <li>Implemented auto-brightness for the endoscope LED light source, driven by commands from the Android device.</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+
+        <p class="timeline-note">Employer details available on request.</p>
+      </div>
+    </section>
+
+    <section class="section" id="education" aria-labelledby="education-title">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="section-index" aria-hidden="true">06</p>
+          <div>
+            <h2 id="education-title">Education</h2>
+          </div>
+        </div>
+
+        <div class="edu-grid">
+          <article class="edu-card reveal">
+            <p class="edu-period">2023 — 2027 expected</p>
+            <h3>B.Des. in Design and Computing</h3>
+            <p class="edu-school">Birla Institute of Technology &amp; Science, Pilani</p>
+            <p class="edu-note">Work-integrated learning programme</p>
+          </article>
+
+          <article class="edu-card reveal">
+            <p class="edu-period">2020 — 2022</p>
+            <h3>Higher Secondary, Computer Science</h3>
+            <p class="edu-school">Arul Malar Matric. Hr. Sec. School</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section contact" id="contact" aria-labelledby="contact-title">
+      <div class="container">
+        <p class="section-index reveal" aria-hidden="true">07</p>
+        <h2 class="contact-title reveal" id="contact-title">Let's build something that has to work.</h2>
+        <p class="contact-lead reveal">No contact form, no newsletter, no tracking pixels. Just the two places where the work lives.</p>
+
+        <div class="contact-grid">
+          <a class="contact-card reveal" href="https://www.linkedin.com/in/krithickkalyan/" target="_blank" rel="noopener noreferrer">
+            <span>
+              <span class="contact-label">LinkedIn</span>
+              <span class="contact-value">krithickkalyan</span>
+            </span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+
+          <a class="contact-card reveal" href="https://github.com/krithick14/" target="_blank" rel="noopener noreferrer">
+            <span>
+              <span class="contact-label">GitHub</span>
+              <span class="contact-value">github.com/krithick14</span>
+            </span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>© 2026 Krithick Kalyan T</p>
+      <p class="footer-note">Built with vanilla HTML, CSS and JS</p>
+      <a class="footer-top" href="#top">Back to top ↑</a>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
 </html>

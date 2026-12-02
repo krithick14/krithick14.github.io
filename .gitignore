@@ -1,0 +1,6 @@
+# Personal documents — never publish
+resume.pdf
+
+# OS noise
+.DS_Store
+Thumbs.db
