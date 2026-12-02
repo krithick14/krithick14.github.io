@@ -119,50 +119,28 @@
 
         <div class="hero-visual">
           <figure class="schematic">
-            <div class="schematic-meta"><span>FIG. 01</span><span>DUAL-CORE</span></div>
-            <svg viewBox="0 0 520 440" role="img" aria-label="Diagram of a dual-core device: a Cortex-M7 application core driving the display, a Cortex-M4 control core handling sensors, linked by OpenAMP inter-core messaging.">
-              <defs>
-                <marker id="s-arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                  <path d="M0 0 8 4 0 8z" fill="rgba(122,162,255,.75)"/>
-                </marker>
-              </defs>
+            <div class="schematic-meta"><span>FIG. 01</span><span>REAL-TIME SIGNAL</span></div>
 
-              <path class="s-corner" d="M20 34v-14h14M500 34v-14h-14M20 406v14h14M500 406v14h-14" />
+            <div class="scope" id="scope">
+              <canvas class="scope-canvas" id="scope-canvas" role="img" aria-label="Animated oscilloscope: a noisy sensor signal is filtered into a clean composite waveform, sampled and fed back into a control loop."></canvas>
+              <div class="scope-hud scope-hud-top" aria-hidden="true">
+                <span class="scope-legend"><i class="scope-key"></i>CH1 <b>filtered</b></span>
+                <span class="scope-legend scope-legend-dim"><i class="scope-key"></i>CH2 <b>raw</b></span>
+                <span class="scope-rate">12-bit · 48 kS/s</span>
+              </div>
+              <div class="scope-hud scope-hud-bottom" aria-hidden="true">
+                <span>TRIG ↑ 1.65 V</span>
+                <span class="scope-run"><i></i>RUN</span>
+              </div>
+            </div>
 
-              <rect class="s-block" x="36" y="64" width="300" height="104" rx="8"/>
-              <text class="s-label-strong" x="54" y="94">CORTEX-M7</text>
-              <text class="s-sub" x="54" y="112">application · touchgfx gui</text>
-              <path class="s-line" d="M54 138h96M54 148h56"/>
-              <circle class="s-dot" cx="312" cy="94" r="3"/>
+            <div class="scope-readout" aria-hidden="true">
+              <div><span>freq</span><b>1.00 kHz</b></div>
+              <div><span>Vpp</span><b>3.30 V</b></div>
+              <div><span>FFT</span><b>256 pt</b></div>
+            </div>
 
-              <rect class="s-block" x="36" y="272" width="300" height="104" rx="8"/>
-              <text class="s-label-strong" x="54" y="302">CORTEX-M4</text>
-              <text class="s-sub" x="54" y="320">safety · real-time control</text>
-              <path class="s-line" d="M54 346h72M54 356h40"/>
-              <circle class="s-dot" cx="312" cy="302" r="3"/>
-
-              <rect class="s-block" x="380" y="64" width="104" height="104" rx="8"/>
-              <text class="s-label" x="396" y="94">DISPLAY</text>
-              <text class="s-sub" x="396" y="112">clinical ui</text>
-              <path class="s-line" d="M396 138h72"/>
-
-              <rect class="s-block" x="380" y="272" width="104" height="104" rx="8"/>
-              <text class="s-label" x="396" y="302">SENSORS</text>
-              <text class="s-sub" x="396" y="320">telemetry</text>
-              <path class="s-line" d="M396 346h48"/>
-
-              <path class="s-line" d="M336 116h44" marker-end="url(#s-arrow)"/>
-              <path class="s-line" d="M336 324h44" marker-end="url(#s-arrow)"/>
-
-              <path class="s-channel" d="M186 168v104" />
-              <rect class="s-node" x="181" y="215" width="10" height="10" rx="2"/>
-              <text class="s-accent" x="204" y="222">OpenAMP</text>
-              <text class="s-sub" x="204" y="238">shared memory · ipc</text>
-
-              <path class="s-line s-faint" d="M36 400h448"/>
-              <text class="s-sub" x="36" y="424">watchdog · secure element · sd logging</text>
-            </svg>
-            <figcaption class="schematic-caption">// gui on cm7 · control on cm4</figcaption>
+            <figcaption class="schematic-caption">// sense → filter → dma → control loop</figcaption>
           </figure>
         </div>
       </div>
@@ -182,7 +160,7 @@
           <div class="about-copy reveal">
             <p>I'm an embedded software engineer working on safety-critical medical devices. Most of my days are spent on dual-core STM32 hardware, splitting the work between a TouchGFX interface that clinicians depend on and a real-time control loop that cannot afford to miss a deadline.</p>
             <p>In practice that means FreeRTOS scheduling, OpenAMP messaging between cores, and logging that survives a power cut mid-procedure. Before this I worked across the stack — Embedded Linux and GStreamer on a tablet endoscope, a sleep-therapy analytics engine, Android companions, and the web UI for a device gateway.</p>
-            <p>Away from work I train vision models, poke at web application security, and keep a small aquarium storefront project alive.</p>
+            <p>Away from work I train vision models, poke at web application security, and build the odd PCB-level side project.</p>
           </div>
 
           <div class="stats reveal">
@@ -275,7 +253,7 @@
           <p class="section-index" aria-hidden="true">03</p>
           <div>
             <h2 id="work-title">Selected work</h2>
-            <p class="section-lead">Independent projects, plus the code running this page.</p>
+            <p class="section-lead">Independent projects — firmware, edge inference, and the cloud behind them.</p>
           </div>
         </div>
 
@@ -303,26 +281,12 @@
           </li>
 
           <li class="reveal">
-            <a class="work-item" href="./OceanDreams/" target="_blank" rel="noopener noreferrer">
+            <a class="work-item" href="https://github.com/krithick14/esp32_powermon" target="_blank" rel="noopener noreferrer">
               <span class="work-index" aria-hidden="true">03</span>
               <div class="work-body">
-                <h3 class="work-title">OceanDreams <span class="work-badge">live</span></h3>
-                <p class="work-desc">A storefront for aquarium livestock and equipment — catalogue, cart and order flow, built as a static front end with JSON-backed product data.</p>
-                <ul class="work-tags" role="list"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
-              </div>
-              <span class="work-arrow" aria-hidden="true">
-                <svg class="icon" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </span>
-            </a>
-          </li>
-
-          <li class="reveal">
-            <a class="work-item" href="https://github.com/krithick14/krithick14.github.io" target="_blank" rel="noopener noreferrer">
-              <span class="work-index" aria-hidden="true">04</span>
-              <div class="work-body">
-                <h3 class="work-title">This site <span class="work-badge">no build</span></h3>
-                <p class="work-desc">The page you're reading: one HTML file, one stylesheet, one small script. No framework, no bundler, no trackers.</p>
-                <ul class="work-tags" role="list"><li>vanilla JS</li><li>CSS</li><li>accessibility</li></ul>
+                <h3 class="work-title">ESP32 Power Monitor <span class="work-badge">firmware</span></h3>
+                <p class="work-desc">Three-phase power and energy monitor. An ESP32 reads an ATM90E36A metering IC over SPI, streams voltage, current, power and power factor over LTE Cat-1 to MQTT, and buffers readings in a crash-safe SPIFFS queue when the link drops. A FastAPI and MongoDB backend serves a real-time dashboard.</p>
+                <ul class="work-tags" role="list"><li>ESP-IDF</li><li>FreeRTOS</li><li>MQTT / LTE</li><li>FastAPI</li></ul>
               </div>
               <span class="work-arrow" aria-hidden="true">
                 <svg class="icon" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -505,7 +469,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <p>© 2026 Krithick Kalyan T</p>
-      <p class="footer-note">Built with vanilla HTML, CSS and JS</p>
+      <p class="footer-note">No framework, no heap, no hard faults.</p>
       <a class="footer-top" href="#top">Back to top ↑</a>
     </div>
   </footer>

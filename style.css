@@ -534,7 +534,7 @@ main,
   min-width: 0;
 }
 
-/* --- schematic ------------------------------------------------------------ */
+/* --- hero instrument ------------------------------------------------------ */
 
 .schematic {
   position: relative;
@@ -560,12 +560,6 @@ main,
   color: var(--faint);
 }
 
-.schematic svg {
-  width: 100%;
-  height: auto;
-  font-family: var(--mono);
-}
-
 .schematic-caption {
   padding: 0.55rem 0.2rem 0.1rem;
   font-family: var(--mono);
@@ -574,75 +568,156 @@ main,
   color: var(--faint);
 }
 
-.s-block {
-  fill: rgba(255, 255, 255, 0.02);
-  stroke: var(--border-strong);
-  stroke-width: 1;
+.scope {
+  position: relative;
+  aspect-ratio: 16 / 11;
+  min-height: 240px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.075) 0 1px, transparent 1px 104px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.075) 0 1px, transparent 1px 104px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 26px),
+    radial-gradient(110% 90% at 50% 0%, rgba(122, 162, 255, 0.06), transparent 70%),
+    #0b0b0f;
 }
 
-.s-corner {
-  fill: none;
-  stroke: var(--border);
-  stroke-width: 1;
+.scope::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(95% 85% at 50% 45%, transparent 52%, rgba(0, 0, 0, 0.42));
 }
 
-.s-line {
-  fill: none;
-  stroke: var(--border-strong);
-  stroke-width: 1;
+.scope-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.s-faint {
-  stroke: var(--border);
+.scope-hud {
+  position: absolute;
+  left: 0.7rem;
+  right: 0.7rem;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-family: var(--mono);
+  font-size: 0.54rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+  pointer-events: none;
 }
 
-.s-channel {
-  fill: none;
-  stroke: var(--accent-line);
-  stroke-width: 1.25;
-  stroke-dasharray: 5 5;
-  animation: s-flow 14s linear infinite;
+.scope-hud-top {
+  top: 0.55rem;
 }
 
-.s-node {
-  fill: var(--bg);
-  stroke: var(--accent);
-  stroke-width: 1.25;
+.scope-hud-bottom {
+  bottom: 0.55rem;
+  justify-content: space-between;
 }
 
-.s-dot {
-  fill: var(--accent);
-  opacity: 0.85;
+.scope-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
 }
 
-.s-label {
-  fill: var(--muted);
-  font-size: 9.5px;
-  letter-spacing: 0.14em;
+.scope-legend b {
+  font-weight: 400;
+  color: var(--muted);
 }
 
-.s-label-strong {
-  fill: var(--text-soft);
-  font-size: 11.5px;
-  letter-spacing: 0.08em;
+.scope-key {
+  width: 0.7rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent-line);
 }
 
-.s-sub {
-  fill: var(--faint);
-  font-size: 8.5px;
-  letter-spacing: 0.05em;
+.scope-legend-dim .scope-key {
+  background: var(--faint);
+  box-shadow: none;
 }
 
-.s-accent {
-  fill: var(--accent);
-  font-size: 9.5px;
-  letter-spacing: 0.1em;
+.scope-legend-dim b {
+  color: var(--faint);
 }
 
-@keyframes s-flow {
-  to {
-    stroke-dashoffset: -200;
+.scope-rate {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.scope-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--accent);
+}
+
+.scope-run i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px var(--accent);
+  animation: scope-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes scope-pulse {
+  0%,
+  100% {
+    opacity: 1;
   }
+
+  50% {
+    opacity: 0.28;
+  }
+}
+
+.scope-readout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 0.7rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--border);
+}
+
+.scope-readout div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.65rem;
+  background: var(--surface);
+}
+
+.scope-readout span {
+  font-family: var(--mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.scope-readout b {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--text-soft);
 }
 
 /* --- sections ------------------------------------------------------------- */
