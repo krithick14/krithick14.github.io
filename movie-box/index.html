@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#141414">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MoviesFlix">
+  <title>MoviesFlix</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./assets/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="./css/pwa.css">
+</head>
+<body>
+  <div class="pwa-shell">
+    <!-- Top Bar -->
+    <header class="pwa-header" id="pwaHeader">
+      <div class="pwa-header-inner">
+        <a href="#/" class="pwa-brand" aria-label="MoviesFlix Home">
+          <span class="pwa-brand-icon"><i class="fa-solid fa-film" aria-hidden="true"></i></span>
+          <span class="pwa-brand-name">MoviesFlix</span>
+        </a>
+
+        <!-- Desktop/Tablet nav (hidden on phone, replaced by bottom tab bar) -->
+        <nav class="pwa-top-nav" aria-label="Primary navigation">
+          <a href="#/" class="pwa-nav-link" data-route="home">Home</a>
+          <a href="#/movies" class="pwa-nav-link" data-route="movies">Movies</a>
+          <a href="#/series" class="pwa-nav-link" data-route="series">Series</a>
+          <a href="#/saved" class="pwa-nav-link" data-route="saved">Saved</a>
+          <a href="#/settings" class="pwa-nav-link" data-route="settings">Settings</a>
+        </nav>
+
+        <div class="pwa-header-actions">
+          <button type="button" id="scrapeQuickBtn" class="icon-btn" title="Refresh catalog" aria-label="Refresh catalog">
+            <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+          </button>
+          <button type="button" id="searchToggleBtn" class="icon-btn" title="Search" aria-label="Toggle search">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Expandable Mobile Search Drawer -->
+      <div class="pwa-search-bar" id="searchBar" hidden>
+        <form id="searchForm" class="pwa-search-form" role="search">
+          <i class="fa-solid fa-magnifying-glass pwa-search-icon" aria-hidden="true"></i>
+          <input id="searchInput" type="search" placeholder="Search movies & series..." autocomplete="off" enterkeyhint="search">
+          <button type="button" id="searchClearBtn" class="pwa-search-clear" aria-label="Clear search" hidden>
+            <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+          </button>
+          <button type="submit" class="btn-ott btn-ott-primary btn-sm">Go</button>
+        </form>
+      </div>
+    </header>
+
+    <!-- Scrape Progress Banner -->
+    <div id="scrapeBanner" class="scrape-banner" hidden>
+      <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+      <span id="scrapeBannerText">Syncing catalog...</span>
+    </div>
+
+    <!-- Main SPA View Outlet -->
+    <main id="appMain" class="pwa-main" tabindex="-1"></main>
+
+    <!-- iPhone Bottom Tab Bar -->
+    <nav class="pwa-tab-bar" id="pwaTabBar" aria-label="Mobile navigation">
+      <a href="#/" class="tab-item" data-route="home">
+        <i class="fa-solid fa-house" aria-hidden="true"></i>
+        <span>Home</span>
+      </a>
+      <a href="#/movies" class="tab-item" data-route="movies">
+        <i class="fa-solid fa-clapperboard" aria-hidden="true"></i>
+        <span>Movies</span>
+      </a>
+      <a href="#/series" class="tab-item" data-route="series">
+        <i class="fa-solid fa-tv" aria-hidden="true"></i>
+        <span>Series</span>
+      </a>
+      <a href="#/saved" class="tab-item" data-route="saved">
+        <i class="fa-solid fa-bookmark" aria-hidden="true"></i>
+        <span>Saved</span>
+      </a>
+      <a href="#/settings" class="tab-item" data-route="settings">
+        <i class="fa-solid fa-gear" aria-hidden="true"></i>
+        <span>Settings</span>
+      </a>
+    </nav>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="ott-toast" role="status" aria-live="polite"></div>
+
+  <!-- Fullscreen Video / Trailer Player Modal -->
+  <div id="watchModal" class="ott-modal fullscreen" role="dialog" aria-modal="true" aria-labelledby="watchModalTitle">
+    <div class="watch-modal-content">
+      <div class="watch-modal-header">
+        <h3 id="watchModalTitle">Watch Online</h3>
+        <button type="button" id="watchModalCloseBtn" class="watch-modal-close" aria-label="Close player">&times;</button>
+      </div>
+      <div class="watch-modal-body">
+        <video id="watchModalVideo" controls playsinline webkit-playsinline preload="metadata" referrerpolicy="no-referrer" hidden></video>
+        <iframe id="watchModalFrame" src="" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen hidden></iframe>
+        <div id="watchModalLoading" class="watch-loading" hidden>
+          <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+          <span id="watchModalLoadingText">Resolving stream...</span>
+        </div>
+        <div id="watchModalError" class="watch-error" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Bottom-Sheet / Modal (Download Quality, Story, Cast, Confirm) -->
+  <div id="sheetModal" class="ott-modal sheet" role="dialog" aria-modal="true" aria-labelledby="sheetModalTitle">
+    <div class="ott-modal-card sheet-card">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <h3 id="sheetModalTitle">Details</h3>
+        <button type="button" id="sheetModalClose" class="icon-btn" aria-label="Close">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div id="sheetModalBody" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
