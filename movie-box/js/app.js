@@ -1,17 +1,28 @@
 import * as db from "./db.js";
 import * as scraper from "./scraper.js";
-import { lookupTmdb } from "./tmdb.js";
+import { lookupTmdb, testTmdbDirect } from "./tmdb.js";
 
 const INITIAL_SCRAPE_PAGES = 2;
 
 const state = {
+  proxyMode: "allorigins",
   proxyUrl: "",
+  sourceBaseUrl: scraper.DEFAULT_SOURCE_URL,
   tmdbToken: "",
   movies: [],
   savedMap: new Map(),
   heroIndex: 0,
   scraping: false,
 };
+
+function getClientOpts() {
+  return {
+    proxyMode: state.proxyMode,
+    proxyUrl: state.proxyUrl,
+    sourceBaseUrl: state.sourceBaseUrl,
+    tmdbToken: state.tmdbToken,
+  };
+}
 
 const el = {
   main: document.getElementById("appMain"),
@@ -116,7 +127,7 @@ async function playWatchQuality(movieId, qualityIndex) {
   document.body.style.overflow = "hidden";
 
   try {
-    const streamUrl = await scraper.resolveWatchStream(state.proxyUrl, q.url);
+    const streamUrl = await scraper.resolveWatchStream(getClientOpts(), q.url);
     if (!streamUrl) throw new Error("Stream link could not be extracted.");
 
     if (!scraper.isIosPlayableUrl(streamUrl)) {
@@ -191,7 +202,7 @@ function openDownloadSheet(movie) {
       btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Resolving fresh link...</span>`;
       try {
         const freshUrl = await scraper.resolveFreshDownloadLink(
-          state.proxyUrl,
+          getClientOpts(),
           movie.sourceUrl,
           q.label,
           movie.isSeries ? movie.name : null
@@ -217,15 +228,19 @@ function openDownloadSheet(movie) {
 }
 
 async function refreshMemoryState() {
-  const [movies, savedMap, proxyUrl, tmdbToken] = await Promise.all([
+  const [movies, savedMap, proxyMode, proxyUrl, sourceBaseUrl, tmdbToken] = await Promise.all([
     db.getAllMovies(),
     db.getSavedMap(),
+    db.getMeta("proxyMode", "allorigins"),
     db.getMeta("proxyUrl", ""),
+    db.getMeta("sourceBaseUrl", scraper.DEFAULT_SOURCE_URL),
     db.getMeta("tmdbToken", ""),
   ]);
   state.movies = movies;
   state.savedMap = savedMap;
+  state.proxyMode = proxyMode || "allorigins";
   state.proxyUrl = proxyUrl || "";
+  state.sourceBaseUrl = scraper.normalizeBaseUrl(sourceBaseUrl, scraper.DEFAULT_SOURCE_URL);
   state.tmdbToken = tmdbToken || "";
 }
 
@@ -266,7 +281,7 @@ async function enrichMissingTmdb(items) {
     if (m.isSeries && seenSeries.has(lookupName)) continue;
     if (m.isSeries) seenSeries.add(lookupName);
 
-    const tmdb = await lookupTmdb(state.proxyUrl, lookupName, kind, state.tmdbToken);
+    const tmdb = await lookupTmdb(getClientOpts(), lookupName, kind);
     if (!tmdb) continue;
 
     if (m.isSeries && m.seriesName) {
@@ -280,8 +295,8 @@ async function enrichMissingTmdb(items) {
 
 async function runScrape(pages = INITIAL_SCRAPE_PAGES) {
   if (state.scraping) return;
-  if (!state.proxyUrl) {
-    toast("Add your Worker Proxy URL in Settings first", "error");
+  if (state.proxyMode !== "allorigins" && !state.proxyUrl) {
+    toast("Add your Proxy URL in Settings or switch to AllOrigins", "error");
     location.hash = "#/settings";
     return;
   }
@@ -295,7 +310,7 @@ async function runScrape(pages = INITIAL_SCRAPE_PAGES) {
     const stored = [];
     for (let p = 1; p <= pages; p++) {
       el.scrapeBannerText.textContent = `Scraping page ${p} of ${pages}...`;
-      const scraped = await scraper.fetchLatestMovies(state.proxyUrl, p, (done, total) => {
+      const scraped = await scraper.fetchLatestMovies(getClientOpts(), p, (done, total) => {
         el.scrapeBannerText.textContent = `Page ${p}/${pages}: parsed ${done}/${total} titles...`;
       });
       for (const item of scraped) {
@@ -363,31 +378,22 @@ function renderRail(title, items) {
 function renderHome() {
   const { movies, series, all } = buildDisplayCatalog();
 
-  if (!state.proxyUrl && !all.length) {
-    el.main.innerHTML = `
-      <div class="empty-state">
-        <i class="fa-solid fa-cloud-bolt"></i>
-        <h2 style="margin:0; font-family:var(--font-display);">Connect Your Cloudflare Worker Proxy</h2>
-        <p>iOS Safari blocks direct cross-origin scraping. Deploy the included <code>worker/worker.js</code> to Cloudflare (free) and paste its URL in Settings to load movies directly on your iPhone.</p>
-        <a href="#/settings" class="btn-ott btn-ott-primary">
-          <i class="fa-solid fa-gear"></i>
-          <span>Configure Proxy URL</span>
-        </a>
-      </div>
-    `;
-    return;
-  }
-
   if (!all.length) {
     el.main.innerHTML = `
       <div class="empty-state">
         <i class="fa-solid fa-clapperboard"></i>
-        <h2 style="margin:0; font-family:var(--font-display);">Catalog Empty</h2>
-        <p>Tap Sync Catalog to scrape latest titles directly into your iPhone's IndexedDB.</p>
-        <button type="button" id="emptySyncBtn" class="btn-ott btn-ott-primary">
-          <i class="fa-solid fa-arrows-rotate"></i>
-          <span>Sync Catalog Now</span>
-        </button>
+        <h2 style="margin:0; font-family:var(--font-display);">Ready to Sync</h2>
+        <p>Using <strong>${state.proxyMode === "allorigins" ? "AllOrigins Public Proxy" : state.proxyMode === "worker" ? "Cloudflare Worker" : "Custom Proxy"}</strong> with <code>${esc(state.sourceBaseUrl)}</code>. Tap below to scrape titles into your iPhone's IndexedDB, or add a TMDB token in Settings for posters &amp; ratings.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
+          <button type="button" id="emptySyncBtn" class="btn-ott btn-ott-primary">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>Sync Catalog Now</span>
+          </button>
+          <a href="#/settings" class="btn-ott">
+            <i class="fa-solid fa-gear"></i>
+            <span>Settings</span>
+          </a>
+        </div>
       </div>
     `;
     document.getElementById("emptySyncBtn")?.addEventListener("click", () => runScrape());
@@ -787,11 +793,13 @@ async function renderSearch(query) {
 
   document.getElementById("remoteSearchBtn")?.addEventListener("click", async (e) => {
     const btn = e.currentTarget;
-    if (!state.proxyUrl) return toast("Configure Proxy URL in Settings first", "error");
+    if (state.proxyMode !== "allorigins" && !state.proxyUrl) {
+      return toast("Configure Proxy URL in Settings first", "error");
+    }
     btn.disabled = true;
     btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Searching...</span>`;
     try {
-      const found = await scraper.searchRemoteMovies(state.proxyUrl, q, 3);
+      const found = await scraper.searchRemoteMovies(getClientOpts(), q, 3);
       const saved = [];
       for (const item of found) saved.push(await db.upsertMovie(item));
       await enrichMissingTmdb(saved);
@@ -813,18 +821,30 @@ async function renderSettings() {
       <h1 style="margin:0; font-family:var(--font-display); font-size:24px;">Settings</h1>
 
       <section class="card-panel">
-        <h2>Cloudflare Worker Proxy</h2>
+        <h2>Proxy &amp; Direct TMDB</h2>
         <label class="field-label">
-          <span>Worker Base URL (e.g. https://moviesflix-proxy.yourname.workers.dev)</span>
-          <input id="proxyUrlInput" class="input-ott" type="url" value="${esc(state.proxyUrl)}" placeholder="https://moviesflix-proxy.workers.dev">
+          <span>HTML Proxy Mode</span>
+          <select id="proxyModeSelect" class="input-ott">
+            <option value="allorigins" ${state.proxyMode === "allorigins" ? "selected" : ""}>AllOrigins Public Proxy (No Account Needed)</option>
+            <option value="worker" ${state.proxyMode === "worker" ? "selected" : ""}>Cloudflare Worker Proxy</option>
+            <option value="custom" ${state.proxyMode === "custom" ? "selected" : ""}>Custom CORS Proxy URL</option>
+          </select>
+        </label>
+        <label class="field-label" id="proxyUrlField" ${state.proxyMode === "allorigins" ? "hidden" : ""}>
+          <span>Proxy Base URL (Worker URL or custom URL with optional {url})</span>
+          <input id="proxyUrlInput" class="input-ott" type="url" value="${esc(state.proxyUrl)}" placeholder="https://your-proxy.example.com/?url={url}">
         </label>
         <label class="field-label">
-          <span>Optional TMDB Read Token Override (leave blank if configured as Worker secret)</span>
+          <span>Source Site Base URL</span>
+          <input id="sourceBaseUrlInput" class="input-ott" type="url" value="${esc(state.sourceBaseUrl)}" placeholder="https://moviesda37.com/">
+        </label>
+        <label class="field-label">
+          <span>TMDB Read Access Token (called directly from iPhone for posters &amp; ratings)</span>
           <input id="tmdbTokenInput" class="input-ott" type="password" value="${esc(state.tmdbToken)}" placeholder="eyJ...">
         </label>
         <div style="display:flex; flex-wrap:wrap; gap:10px;">
           <button type="button" id="saveProxyBtn" class="btn-ott btn-ott-primary">
-            <i class="fa-solid fa-check"></i> <span>Save & Test</span>
+            <i class="fa-solid fa-check"></i> <span>Save &amp; Test</span>
           </button>
           <button type="button" id="syncCatalogBtn" class="btn-ott">
             <i class="fa-solid fa-arrows-rotate"></i> <span>Sync Catalog (2 Pages)</span>
@@ -868,23 +888,34 @@ async function renderSettings() {
     </div>
   `;
 
+  const modeEl = document.getElementById("proxyModeSelect");
+  const urlFieldEl = document.getElementById("proxyUrlField");
+  modeEl?.addEventListener("change", () => {
+    if (urlFieldEl) urlFieldEl.hidden = modeEl.value === "allorigins";
+  });
+
   document.getElementById("saveProxyBtn")?.addEventListener("click", async () => {
+    const pMode = modeEl?.value || "allorigins";
     const pUrl = scraper.normalizeProxyUrl(document.getElementById("proxyUrlInput").value);
+    const sUrl = scraper.normalizeBaseUrl(document.getElementById("sourceBaseUrlInput").value);
     const tTok = document.getElementById("tmdbTokenInput").value.trim();
+
+    await db.setMeta("proxyMode", pMode);
     await db.setMeta("proxyUrl", pUrl);
+    await db.setMeta("sourceBaseUrl", sUrl);
     await db.setMeta("tmdbToken", tTok);
     await refreshMemoryState();
-    if (!pUrl) return toast("Proxy URL cleared");
 
     try {
-      const res = await fetch(`${pUrl}/health`).then((r) => r.json());
-      if (res?.ok) {
-        toast(res.tmdbConfigured ? "Proxy connected (TMDB ready)" : "Proxy connected (add TMDB secret or token)");
+      const msg = await scraper.testProxyConnection(getClientOpts());
+      if (tTok && pMode !== "worker") {
+        const tmdbOk = await testTmdbDirect(tTok);
+        toast(tmdbOk ? `${msg} · Direct TMDB OK` : `${msg} · TMDB token invalid`, tmdbOk ? "info" : "error");
       } else {
-        toast("Proxy responded unexpectedly", "error");
+        toast(msg);
       }
-    } catch {
-      toast("Saved, but /health check failed — check URL/CORS", "error");
+    } catch (err) {
+      toast(`Saved, but proxy test failed: ${err.message}`, "error");
     }
   });
 

@@ -1,40 +1,93 @@
 /**
- * Frontend HTML Scraper (Browser DOMParser + Worker CORS Proxy)
+ * Frontend HTML Scraper (Browser DOMParser + Public/Worker CORS Proxy)
  * Mirrors movie_scraper.py + watch/download link resolution.
  */
 
-export const BASE_URL = "https://moviesda37.com/";
-export const LATEST_MOVIES_URL = new URL("/tamil-2026-movies/", BASE_URL).toString();
+export const DEFAULT_SOURCE_URL = "https://moviesda37.com/";
+const ALLORIGINS_ENDPOINT = "https://api.allorigins.win/get?url=";
 const MAX_CONCURRENCY = 4;
 
 const domParser = new DOMParser();
+
+export function normalizeBaseUrl(url, fallback = DEFAULT_SOURCE_URL) {
+  const raw = (url || fallback).trim();
+  if (!raw) return fallback;
+  return raw.endsWith("/") ? raw : raw + "/";
+}
 
 export function normalizeProxyUrl(proxyUrl) {
   return (proxyUrl || "").trim().replace(/\/+$/, "");
 }
 
-async function fetchDocument(proxyUrl, targetUrl) {
-  const base = normalizeProxyUrl(proxyUrl);
+function buildProxyRequestUrl(opts, targetUrl) {
+  const mode = opts?.proxyMode || "allorigins";
+  const enc = encodeURIComponent(targetUrl);
+
+  if (mode === "allorigins") {
+    return { url: `${ALLORIGINS_ENDPOINT}${enc}`, format: "allorigins" };
+  }
+
+  const base = normalizeProxyUrl(opts?.proxyUrl);
   if (!base) {
-    throw new Error("Set your Cloudflare Worker Proxy URL in Settings first.");
+    throw new Error("Proxy URL is empty. Switch to AllOrigins or enter a proxy URL in Settings.");
   }
-  const endpoint = `${base}/proxy?url=${encodeURIComponent(targetUrl)}`;
-  const resp = await fetch(endpoint);
-  let data;
-  try {
-    data = await resp.json();
-  } catch {
-    throw new Error(`Proxy returned HTTP ${resp.status}`);
+
+  if (mode === "worker") {
+    return { url: `${base}/proxy?url=${enc}`, format: "worker" };
   }
-  if (!resp.ok || !data?.html) {
-    throw new Error(data?.error || `Failed to fetch ${targetUrl} (HTTP ${resp.status})`);
+
+  // Custom proxy template: supports `{url}` placeholder or appends `?url=`
+  if (base.includes("{url}")) {
+    return { url: base.replace("{url}", enc), format: "raw" };
   }
-  const finalUrl = data.finalUrl || targetUrl;
-  const doc = domParser.parseFromString(data.html, "text/html");
-  return { doc, finalUrl };
+  const sep = base.includes("?") ? "&" : "?";
+  return { url: `${base}${sep}url=${enc}`, format: "raw" };
 }
 
-function absUrl(href, base = BASE_URL) {
+async function fetchDocument(opts, targetUrl) {
+  const { url: endpoint, format } = buildProxyRequestUrl(opts, targetUrl);
+  const resp = await fetch(endpoint);
+
+  if (format === "worker") {
+    let data;
+    try {
+      data = await resp.json();
+    } catch {
+      throw new Error(`Worker returned HTTP ${resp.status}`);
+    }
+    if (!resp.ok || !data?.html) {
+      throw new Error(data?.error || `Failed to fetch ${targetUrl} (HTTP ${resp.status})`);
+    }
+    const finalUrl = data.finalUrl || targetUrl;
+    return { doc: domParser.parseFromString(data.html, "text/html"), finalUrl };
+  }
+
+  if (format === "allorigins") {
+    let data;
+    try {
+      data = await resp.json();
+    } catch {
+      throw new Error(`AllOrigins returned HTTP ${resp.status}`);
+    }
+    const html = data?.contents;
+    const statusCode = data?.status?.http_code;
+    if (!resp.ok || !html) {
+      throw new Error(
+        `Public proxy could not load ${new URL(targetUrl).hostname}${statusCode ? ` (HTTP ${statusCode})` : ""}`
+      );
+    }
+    const finalUrl = data?.status?.url || targetUrl;
+    return { doc: domParser.parseFromString(html, "text/html"), finalUrl };
+  }
+
+  const html = await resp.text();
+  if (!resp.ok || !html) {
+    throw new Error(`Custom proxy failed for ${targetUrl} (HTTP ${resp.status})`);
+  }
+  return { doc: domParser.parseFromString(html, "text/html"), finalUrl: targetUrl };
+}
+
+function absUrl(href, base = DEFAULT_SOURCE_URL) {
   if (!href) return null;
   try {
     return new URL(href, base).toString();
@@ -43,7 +96,7 @@ function absUrl(href, base = BASE_URL) {
   }
 }
 
-function firstHref(el, base = BASE_URL) {
+function firstHref(el, base = DEFAULT_SOURCE_URL) {
   const a = el?.querySelector("a[href]");
   return a ? absUrl(a.getAttribute("href"), base) : null;
 }
@@ -69,7 +122,7 @@ function parseDlinkGroups(doc, baseUrl) {
   return groups;
 }
 
-function isIntermediateLink(urlStr) {
+function isIntermediateLink(urlStr, sourceHost = "moviesda37.com") {
   try {
     const u = new URL(urlStr);
     const host = u.hostname.toLowerCase();
@@ -79,6 +132,7 @@ function isIntermediateLink(urlStr) {
       path.includes("/download/page/") ||
       host.endsWith("moviespage.xyz") ||
       host.endsWith("downloadpage.xyz") ||
+      host.endsWith(sourceHost) ||
       host.endsWith("moviesda37.com")
     );
   } catch {
@@ -86,7 +140,7 @@ function isIntermediateLink(urlStr) {
   }
 }
 
-async function collectFinalLinks(proxyUrl, startUrl, visited = new Set(), depth = 0, maxDepth = 4) {
+async function collectFinalLinks(opts, startUrl, visited = new Set(), depth = 0, maxDepth = 4) {
   const downloads = [];
   const watches = [];
   if (!startUrl || depth > maxDepth || visited.has(startUrl)) {
@@ -96,18 +150,19 @@ async function collectFinalLinks(proxyUrl, startUrl, visited = new Set(), depth 
 
   let fetched;
   try {
-    fetched = await fetchDocument(proxyUrl, startUrl);
+    fetched = await fetchDocument(opts, startUrl);
   } catch {
     return { downloads, watches };
   }
 
+  const sourceHost = new URL(normalizeBaseUrl(opts?.sourceBaseUrl)).hostname.toLowerCase();
   const { doc, finalUrl } = fetched;
   const groups = parseDlinkGroups(doc, finalUrl);
   if (groups.download.length || groups.watch.length) {
     for (const [kind, rawLinks] of Object.entries(groups)) {
       for (const link of [...new Set(rawLinks)]) {
-        if (isIntermediateLink(link)) {
-          const sub = await collectFinalLinks(proxyUrl, link, visited, depth + 1, maxDepth);
+        if (isIntermediateLink(link, sourceHost)) {
+          const sub = await collectFinalLinks(opts, link, visited, depth + 1, maxDepth);
           downloads.push(...sub.downloads);
           watches.push(...sub.watches);
         } else if (kind === "download") {
@@ -129,7 +184,7 @@ async function collectFinalLinks(proxyUrl, startUrl, visited = new Set(), depth 
     }
   }
   for (const link of [...new Set(rawLinks)]) {
-    const sub = await collectFinalLinks(proxyUrl, link, visited, depth + 1, maxDepth);
+    const sub = await collectFinalLinks(opts, link, visited, depth + 1, maxDepth);
     downloads.push(...sub.downloads);
     watches.push(...sub.watches);
   }
@@ -192,13 +247,13 @@ function extractEpisodeName(rawText) {
   return text.trim();
 }
 
-async function fetchSeries(proxyUrl, base, movieDoc, movieFinalUrl) {
+async function fetchSeries(opts, base, movieDoc, movieFinalUrl) {
   const seasonUrl = firstHref(movieDoc.querySelector("div.f"), movieFinalUrl);
   if (!seasonUrl) return [{ ...base, error: "no season link found" }];
 
   let seasonFetched;
   try {
-    seasonFetched = await fetchDocument(proxyUrl, seasonUrl);
+    seasonFetched = await fetchDocument(opts, seasonUrl);
   } catch (err) {
     return [{ ...base, error: err.message }];
   }
@@ -217,7 +272,7 @@ async function fetchSeries(proxyUrl, base, movieDoc, movieFinalUrl) {
   for (const [qLabel, qUrl] of qualityPages) {
     let qFetched;
     try {
-      qFetched = await fetchDocument(proxyUrl, qUrl);
+      qFetched = await fetchDocument(opts, qUrl);
     } catch {
       continue;
     }
@@ -226,7 +281,7 @@ async function fetchSeries(proxyUrl, base, movieDoc, movieFinalUrl) {
       const epLink = firstHref(div, qFetched.finalUrl);
       if (!epLink) continue;
       const epName = extractEpisodeName((div.textContent || "").trim()) || base.name;
-      const { downloads, watches } = await collectFinalLinks(proxyUrl, epLink);
+      const { downloads, watches } = await collectFinalLinks(opts, epLink);
 
       if (!episodeMap.has(epName)) {
         episodeMap.set(epName, { epUrl: epLink, downloads: {}, watches: {} });
@@ -258,7 +313,7 @@ async function fetchSeries(proxyUrl, base, movieDoc, movieFinalUrl) {
   return episodes;
 }
 
-async function fetchMovieElement(proxyUrl, el, listingBase) {
+async function fetchMovieElement(opts, el, listingBase) {
   const a = el.querySelector("a[href]");
   const name = a ? (a.textContent || "").trim() : null;
   const sourceUrl = a ? absUrl(a.getAttribute("href"), listingBase) : null;
@@ -279,15 +334,15 @@ async function fetchMovieElement(proxyUrl, el, listingBase) {
   if (!sourceUrl) return [{ ...base, error: "no movie link found" }];
 
   try {
-    const movieFetched = await fetchDocument(proxyUrl, sourceUrl);
+    const movieFetched = await fetchDocument(opts, sourceUrl);
     if (isSeriesMain(movieFetched.doc)) {
-      return await fetchSeries(proxyUrl, base, movieFetched.doc, movieFetched.finalUrl);
+      return await fetchSeries(opts, base, movieFetched.doc, movieFetched.finalUrl);
     }
 
     const innerUrl = firstHref(movieFetched.doc.querySelector("div.f"), movieFetched.finalUrl);
     if (!innerUrl) return [{ ...base, error: "no inner link found" }];
 
-    const innerFetched = await fetchDocument(proxyUrl, innerUrl);
+    const innerFetched = await fetchDocument(opts, innerUrl);
     const qualityLinks = [];
     for (const div of innerFetched.doc.querySelectorAll("div.f")) {
       const qa = div.querySelector("a[href]");
@@ -303,7 +358,7 @@ async function fetchMovieElement(proxyUrl, el, listingBase) {
     for (const [quality, qLink] of qualityLinks) {
       let qFetched;
       try {
-        qFetched = await fetchDocument(proxyUrl, qLink);
+        qFetched = await fetchDocument(opts, qLink);
       } catch {
         continue;
       }
@@ -311,7 +366,7 @@ async function fetchMovieElement(proxyUrl, el, listingBase) {
       for (const mvDiv of qFetched.doc.querySelectorAll("div.mv-content")) {
         const nextUrl = firstHref(mvDiv, qFetched.finalUrl);
         if (!nextUrl) continue;
-        const { downloads, watches } = await collectFinalLinks(proxyUrl, nextUrl, visited);
+        const { downloads, watches } = await collectFinalLinks(opts, nextUrl, visited);
         if (downloads.length) {
           dlDict[quality] = dlDict[quality] || [];
           for (const u of downloads) if (!dlDict[quality].includes(u)) dlDict[quality].push(u);
@@ -345,14 +400,20 @@ async function mapPool(items, concurrency, fn) {
   return results;
 }
 
-export async function fetchLatestMovies(proxyUrl, page = 1, onProgress = null) {
-  const listingUrl = `${LATEST_MOVIES_URL}?page=${page}`;
-  const { doc, finalUrl } = await fetchDocument(proxyUrl, listingUrl);
+function getLatestListingUrl(opts, page) {
+  const base = normalizeBaseUrl(opts?.sourceBaseUrl);
+  const path = new URL("/tamil-2026-movies/", base).toString();
+  return `${path}?page=${page}`;
+}
+
+export async function fetchLatestMovies(opts, page = 1, onProgress = null) {
+  const listingUrl = getLatestListingUrl(opts, page);
+  const { doc, finalUrl } = await fetchDocument(opts, listingUrl);
   const elements = Array.from(doc.querySelectorAll("div.f")).slice(0, 16);
 
   let completed = 0;
   const nested = await mapPool(elements, MAX_CONCURRENCY, async (el) => {
-    const res = await fetchMovieElement(proxyUrl, el, finalUrl);
+    const res = await fetchMovieElement(opts, el, finalUrl);
     completed++;
     if (onProgress) onProgress(completed, elements.length);
     return res;
@@ -361,7 +422,7 @@ export async function fetchLatestMovies(proxyUrl, page = 1, onProgress = null) {
   return nested.flat().filter((m) => !m.error);
 }
 
-export async function searchRemoteMovies(proxyUrl, query, maxPages = 3) {
+export async function searchRemoteMovies(opts, query, maxPages = 3) {
   const q = (query || "").trim().toLowerCase();
   if (!q) return [];
   const results = [];
@@ -370,7 +431,7 @@ export async function searchRemoteMovies(proxyUrl, query, maxPages = 3) {
   for (let page = 1; page <= maxPages; page++) {
     let fetched;
     try {
-      fetched = await fetchDocument(proxyUrl, `${LATEST_MOVIES_URL}?page=${page}`);
+      fetched = await fetchDocument(opts, getLatestListingUrl(opts, page));
     } catch {
       break;
     }
@@ -381,7 +442,7 @@ export async function searchRemoteMovies(proxyUrl, query, maxPages = 3) {
     if (!matches.length) continue;
 
     const nested = await mapPool(matches, MAX_CONCURRENCY, (el) =>
-      fetchMovieElement(proxyUrl, el, fetched.finalUrl)
+      fetchMovieElement(opts, el, fetched.finalUrl)
     );
     for (const m of nested.flat()) {
       if (!m.error && m.name && !seen.has(m.name)) {
@@ -394,9 +455,9 @@ export async function searchRemoteMovies(proxyUrl, query, maxPages = 3) {
   return results;
 }
 
-export async function resolveWatchStream(proxyUrl, pageUrl) {
+export async function resolveWatchStream(opts, pageUrl) {
   if (!pageUrl) return null;
-  const { doc, finalUrl } = await fetchDocument(proxyUrl, pageUrl);
+  const { doc, finalUrl } = await fetchDocument(opts, pageUrl);
   const video = doc.querySelector("video");
   if (video) {
     const src = video.getAttribute("src");
@@ -408,21 +469,21 @@ export async function resolveWatchStream(proxyUrl, pageUrl) {
   return anySource ? absUrl(anySource.getAttribute("src"), finalUrl) : null;
 }
 
-export async function resolveFreshDownloadLink(proxyUrl, sourceUrl, qualityLabelTarget = null, episodeName = null) {
+export async function resolveFreshDownloadLink(opts, sourceUrl, qualityLabelTarget = null, episodeName = null) {
   if (!sourceUrl) return null;
-  const movieFetched = await fetchDocument(proxyUrl, sourceUrl);
+  const movieFetched = await fetchDocument(opts, sourceUrl);
   const doc = movieFetched.doc;
   const finalUrl = movieFetched.finalUrl;
 
   if (isSeriesMain(doc)) {
     const seasonUrl = firstHref(doc.querySelector("div.f"), finalUrl);
     if (!seasonUrl) return null;
-    const seasonFetched = await fetchDocument(proxyUrl, seasonUrl);
+    const seasonFetched = await fetchDocument(opts, seasonUrl);
     const want = (qualityLabelTarget || "").trim().toLowerCase();
     const wantEp = (episodeName || "").trim().toLowerCase();
 
     const tryQuality = async (qUrl, requireEp) => {
-      const qFetched = await fetchDocument(proxyUrl, qUrl);
+      const qFetched = await fetchDocument(opts, qUrl);
       for (const div2 of qFetched.doc.querySelectorAll("div.mv-content")) {
         const epLink = firstHref(div2, qFetched.finalUrl);
         if (!epLink) continue;
@@ -430,7 +491,7 @@ export async function resolveFreshDownloadLink(proxyUrl, sourceUrl, qualityLabel
           const epLabel = extractEpisodeName((div2.textContent || "").trim()).toLowerCase();
           if (epLabel !== wantEp) continue;
         }
-        const { downloads } = await collectFinalLinks(proxyUrl, epLink);
+        const { downloads } = await collectFinalLinks(opts, epLink);
         if (downloads.length) return downloads[0];
       }
       return null;
@@ -458,13 +519,13 @@ export async function resolveFreshDownloadLink(proxyUrl, sourceUrl, qualityLabel
   }
 
   if (!doc.querySelector("div.f")) {
-    const { downloads } = await collectFinalLinks(proxyUrl, sourceUrl);
+    const { downloads } = await collectFinalLinks(opts, sourceUrl);
     return downloads[0] || null;
   }
 
   const innerUrl = firstHref(doc.querySelector("div.f"), finalUrl);
   if (!innerUrl) return null;
-  const innerFetched = await fetchDocument(proxyUrl, innerUrl);
+  const innerFetched = await fetchDocument(opts, innerUrl);
   const candidates = [];
   for (const div of innerFetched.doc.querySelectorAll("div.f")) {
     const a = div.querySelector("a[href]");
@@ -481,13 +542,13 @@ export async function resolveFreshDownloadLink(proxyUrl, sourceUrl, qualityLabel
   }
   chosen = chosen || candidates[0][1];
 
-  const qFetched = await fetchDocument(proxyUrl, chosen);
+  const qFetched = await fetchDocument(opts, chosen);
   const visited = new Set();
   for (const div of qFetched.doc.querySelectorAll("div.mv-content")) {
     const qLink = firstHref(div, qFetched.finalUrl);
     if (!qLink || visited.has(qLink)) continue;
     visited.add(qLink);
-    const { downloads } = await collectFinalLinks(proxyUrl, qLink);
+    const { downloads } = await collectFinalLinks(opts, qLink);
     if (downloads.length) return downloads[0];
   }
   return null;
@@ -503,4 +564,19 @@ export function isIosPlayableUrl(urlStr) {
   } catch {
     return true;
   }
+}
+
+export async function testProxyConnection(opts) {
+  const mode = opts?.proxyMode || "allorigins";
+  if (mode === "worker") {
+    const base = normalizeProxyUrl(opts?.proxyUrl);
+    if (!base) throw new Error("Enter your Worker URL");
+    const res = await fetch(`${base}/health`).then((r) => r.json());
+    if (!res?.ok) throw new Error("Worker /health failed");
+    return res.tmdbConfigured ? "Worker connected (TMDB secret active)" : "Worker connected";
+  }
+  const listingUrl = getLatestListingUrl(opts, 1);
+  const { doc } = await fetchDocument(opts, listingUrl);
+  const count = doc.querySelectorAll("div.f").length;
+  return `Proxy connected (${count} listing items found)`;
 }

@@ -1,6 +1,7 @@
 /**
  * Frontend TMDB Client (mirrors tmdb.py)
- * Uses Worker /tmdb/... proxy (keeping TMDB_READ_TOKEN secret) or optional client token.
+ * Calls https://api.themoviedb.org/3 directly in the browser (CORS supported)
+ * or via Cloudflare Worker /tmdb/... when proxyMode === "worker".
  */
 
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
@@ -34,15 +35,22 @@ export function cleanTitle(name) {
   return { title: text || null, year };
 }
 
-async function tmdbGet(proxyUrl, path, params = {}, clientToken = "") {
-  const base = (proxyUrl || "").trim().replace(/\/+$/, "");
+async function tmdbGet(opts, path, params = {}) {
+  const mode = opts?.proxyMode || "allorigins";
+  const workerBase = (opts?.proxyUrl || "").trim().replace(/\/+$/, "");
+  const clientToken = (opts?.tmdbToken || "").trim();
   const qs = new URLSearchParams(params).toString();
   const suffix = qs ? `${path}?${qs}` : path;
 
-  const url = base ? `${base}/tmdb${suffix}` : `https://api.themoviedb.org/3${suffix}`;
+  const useWorker = mode === "worker" && Boolean(workerBase);
+  if (!useWorker && !clientToken) {
+    return null;
+  }
+
+  const url = useWorker ? `${workerBase}/tmdb${suffix}` : `https://api.themoviedb.org/3${suffix}`;
   const headers = { Accept: "application/json" };
   if (clientToken) {
-    if (base) headers["X-TMDB-Token"] = clientToken;
+    if (useWorker) headers["X-TMDB-Token"] = clientToken;
     else headers["Authorization"] = `Bearer ${clientToken}`;
   }
 
@@ -75,22 +83,22 @@ function bestMatch(results, title, year, dateKey, titleKeys) {
   return best;
 }
 
-export async function lookupTmdb(proxyUrl, name, kind = "movie", clientToken = "") {
+export async function lookupTmdb(opts, name, kind = "movie") {
   const { title, year } = cleanTitle(name);
   if (!title) return null;
   const cfg = SEARCH_CONFIG[kind] || SEARCH_CONFIG.movie;
   const baseParams = { query: title, include_adult: "false" };
 
-  let data = year ? await tmdbGet(proxyUrl, cfg.path, { ...baseParams, [cfg.yearParam]: String(year) }, clientToken) : null;
+  let data = year ? await tmdbGet(opts, cfg.path, { ...baseParams, [cfg.yearParam]: String(year) }) : null;
   if (!data?.results?.length) {
-    data = await tmdbGet(proxyUrl, cfg.path, baseParams, clientToken);
+    data = await tmdbGet(opts, cfg.path, baseParams);
   }
   if (!data?.results?.length) return null;
 
   const match = bestMatch(data.results, title, year, cfg.dateKey, cfg.titleKeys);
   if (!match?.id) return null;
 
-  const d = await tmdbGet(proxyUrl, `/${kind}/${match.id}`, { append_to_response: "credits,videos" }, clientToken);
+  const d = await tmdbGet(opts, `/${kind}/${match.id}`, { append_to_response: "credits,videos" });
   if (!d) return null;
 
   const cast = (d.credits?.cast || []).slice(0, 8).map((c) => ({
@@ -134,4 +142,13 @@ export async function lookupTmdb(proxyUrl, name, kind = "movie", clientToken = "
     poster_url: d.poster_path ? `${IMAGE_BASE}/${POSTER_SIZE}${d.poster_path}` : null,
     backdrop_url: d.backdrop_path ? `${IMAGE_BASE}/${BACKDROP_SIZE}${d.backdrop_path}` : null,
   };
+}
+
+export async function testTmdbDirect(token) {
+  const tok = (token || "").trim();
+  if (!tok) return false;
+  const resp = await fetch("https://api.themoviedb.org/3/configuration", {
+    headers: { Authorization: `Bearer ${tok}`, Accept: "application/json" },
+  });
+  return resp.ok;
 }
