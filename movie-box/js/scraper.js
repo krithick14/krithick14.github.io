@@ -1,10 +1,9 @@
 /**
- * Frontend HTML Scraper (Browser DOMParser + Public/Worker CORS Proxy)
+ * Frontend HTML Scraper (Browser DOMParser + Cloudflare Worker Proxy)
  * Mirrors movie_scraper.py + watch/download link resolution.
  */
 
 export const DEFAULT_SOURCE_URL = "https://moviesda37.com/";
-const ALLORIGINS_ENDPOINT = "https://api.allorigins.win/get?url=";
 const MAX_CONCURRENCY = 4;
 
 const domParser = new DOMParser();
@@ -19,80 +18,24 @@ export function normalizeProxyUrl(proxyUrl) {
   return (proxyUrl || "").trim().replace(/\/+$/, "");
 }
 
-function buildProxyRequestUrl(opts, targetUrl) {
-  const mode = opts?.proxyMode || "allorigins";
-  const enc = encodeURIComponent(targetUrl);
-
-  if (mode === "allorigins") {
-    return { url: `${ALLORIGINS_ENDPOINT}${enc}`, format: "allorigins" };
-  }
-
+async function fetchDocument(opts, targetUrl) {
   const base = normalizeProxyUrl(opts?.proxyUrl);
   if (!base) {
-    throw new Error("Proxy URL is empty. Switch to AllOrigins or enter a proxy URL in Settings.");
+    throw new Error("Set your Cloudflare Worker URL in Settings first.");
   }
-
-  if (mode === "worker") {
-    return { url: `${base}/proxy?url=${enc}`, format: "worker" };
-  }
-
-  // Custom proxy template: supports `{url}` placeholder or appends `?url=`
-  if (base.includes("{url}")) {
-    return { url: base.replace("{url}", enc), format: "raw" };
-  }
-  const sep = base.includes("?") ? "&" : "?";
-  return { url: `${base}${sep}url=${enc}`, format: "raw" };
-}
-
-async function fetchDocument(opts, targetUrl) {
-  const { url: endpoint, format } = buildProxyRequestUrl(opts, targetUrl);
-  let resp;
+  const endpoint = `${base}/proxy?url=${encodeURIComponent(targetUrl)}`;
+  const resp = await fetch(endpoint);
+  let data;
   try {
-    resp = await fetch(endpoint);
-  } catch (err) {
-    if (format === "allorigins") {
-      throw new Error("Public AllOrigins proxy blocked/timed out (CORS/500). Switch to Cloudflare Worker in Settings.");
-    }
-    throw err;
+    data = await resp.json();
+  } catch {
+    throw new Error(`Worker returned HTTP ${resp.status}`);
   }
-
-  if (format === "worker") {
-    let data;
-    try {
-      data = await resp.json();
-    } catch {
-      throw new Error(`Worker returned HTTP ${resp.status}`);
-    }
-    if (!resp.ok || !data?.html) {
-      throw new Error(data?.error || `Failed to fetch ${targetUrl} (HTTP ${resp.status})`);
-    }
-    const finalUrl = data.finalUrl || targetUrl;
-    return { doc: domParser.parseFromString(data.html, "text/html"), finalUrl };
+  if (!resp.ok || !data?.html) {
+    throw new Error(data?.error || `Failed to fetch ${targetUrl} (HTTP ${resp.status})`);
   }
-
-  if (format === "allorigins") {
-    let data;
-    try {
-      data = await resp.json();
-    } catch {
-      throw new Error(`AllOrigins returned HTTP ${resp.status}`);
-    }
-    const html = data?.contents;
-    const statusCode = data?.status?.http_code;
-    if (!resp.ok || !html) {
-      throw new Error(
-        `Public proxy could not load ${new URL(targetUrl).hostname}${statusCode ? ` (HTTP ${statusCode})` : ""}`
-      );
-    }
-    const finalUrl = data?.status?.url || targetUrl;
-    return { doc: domParser.parseFromString(html, "text/html"), finalUrl };
-  }
-
-  const html = await resp.text();
-  if (!resp.ok || !html) {
-    throw new Error(`Custom proxy failed for ${targetUrl} (HTTP ${resp.status})`);
-  }
-  return { doc: domParser.parseFromString(html, "text/html"), finalUrl: targetUrl };
+  const finalUrl = data.finalUrl || targetUrl;
+  return { doc: domParser.parseFromString(data.html, "text/html"), finalUrl };
 }
 
 function absUrl(href, base = DEFAULT_SOURCE_URL) {
@@ -575,16 +518,9 @@ export function isIosPlayableUrl(urlStr) {
 }
 
 export async function testProxyConnection(opts) {
-  const mode = opts?.proxyMode || "allorigins";
-  if (mode === "worker") {
-    const base = normalizeProxyUrl(opts?.proxyUrl);
-    if (!base) throw new Error("Enter your Worker URL");
-    const res = await fetch(`${base}/health`).then((r) => r.json());
-    if (!res?.ok) throw new Error("Worker /health failed");
-    return res.tmdbConfigured ? "Worker connected (TMDB secret active)" : "Worker connected";
-  }
-  const listingUrl = getLatestListingUrl(opts, 1);
-  const { doc } = await fetchDocument(opts, listingUrl);
-  const count = doc.querySelectorAll("div.f").length;
-  return `Proxy connected (${count} listing items found)`;
+  const base = normalizeProxyUrl(opts?.proxyUrl);
+  if (!base) throw new Error("Enter your Cloudflare Worker URL");
+  const res = await fetch(`${base}/health`).then((r) => r.json());
+  if (!res?.ok) throw new Error("Worker /health check failed");
+  return res.tmdbConfigured ? "Worker connected (TMDB ready)" : "Worker connected (add TMDB secret or token)";
 }

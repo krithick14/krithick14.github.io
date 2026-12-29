@@ -1,7 +1,6 @@
 /**
  * Frontend TMDB Client (mirrors tmdb.py)
- * Calls https://api.themoviedb.org/3 directly in the browser (CORS supported)
- * or via Cloudflare Worker /tmdb/... when proxyMode === "worker".
+ * Routes requests through Cloudflare Worker /tmdb/... (keeping TMDB_READ_TOKEN secret).
  */
 
 const IMAGE_BASE = "https://image.tmdb.org/t/p";
@@ -36,22 +35,17 @@ export function cleanTitle(name) {
 }
 
 async function tmdbGet(opts, path, params = {}) {
-  const mode = opts?.proxyMode || "allorigins";
   const workerBase = (opts?.proxyUrl || "").trim().replace(/\/+$/, "");
+  if (!workerBase) return null;
+
   const clientToken = (opts?.tmdbToken || "").trim();
   const qs = new URLSearchParams(params).toString();
   const suffix = qs ? `${path}?${qs}` : path;
+  const url = `${workerBase}/tmdb${suffix}`;
 
-  const useWorker = mode === "worker" && Boolean(workerBase);
-  if (!useWorker && !clientToken) {
-    return null;
-  }
-
-  const url = useWorker ? `${workerBase}/tmdb${suffix}` : `https://api.themoviedb.org/3${suffix}`;
   const headers = { Accept: "application/json" };
   if (clientToken) {
-    if (useWorker) headers["X-TMDB-Token"] = clientToken;
-    else headers["Authorization"] = `Bearer ${clientToken}`;
+    headers["X-TMDB-Token"] = clientToken;
   }
 
   try {
@@ -142,13 +136,4 @@ export async function lookupTmdb(opts, name, kind = "movie") {
     poster_url: d.poster_path ? `${IMAGE_BASE}/${POSTER_SIZE}${d.poster_path}` : null,
     backdrop_url: d.backdrop_path ? `${IMAGE_BASE}/${BACKDROP_SIZE}${d.backdrop_path}` : null,
   };
-}
-
-export async function testTmdbDirect(token) {
-  const tok = (token || "").trim();
-  if (!tok) return false;
-  const resp = await fetch("https://api.themoviedb.org/3/configuration", {
-    headers: { Authorization: `Bearer ${tok}`, Accept: "application/json" },
-  });
-  return resp.ok;
 }

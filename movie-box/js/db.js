@@ -193,10 +193,9 @@ export async function clearCatalog() {
 }
 
 export async function exportBackup() {
-  const [movies, savedMap, proxyMode, proxyUrl, sourceBaseUrl, lastScrapeAt] = await Promise.all([
+  const [movies, savedMap, proxyUrl, sourceBaseUrl, lastScrapeAt] = await Promise.all([
     getAllMovies(),
     getSavedMap(),
-    getMeta("proxyMode", "worker"),
     getMeta("proxyUrl", "https://moviesflix-proxy.snn-chn-2026.workers.dev"),
     getMeta("sourceBaseUrl", "https://moviesda37.com/"),
     getMeta("lastScrapeAt", null),
@@ -204,7 +203,6 @@ export async function exportBackup() {
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
-    proxyMode,
     proxyUrl,
     sourceBaseUrl,
     lastScrapeAt,
@@ -226,7 +224,6 @@ export async function importBackup(payload) {
   for (const m of payload.movies) movieStore.put(m);
   for (const s of payload.saved || []) savedStore.put(s);
   await txDone(tx);
-  if (payload.proxyMode) await setMeta("proxyMode", payload.proxyMode);
   if (payload.proxyUrl !== undefined) await setMeta("proxyUrl", payload.proxyUrl);
   if (payload.sourceBaseUrl) await setMeta("sourceBaseUrl", payload.sourceBaseUrl);
   if (payload.lastScrapeAt) await setMeta("lastScrapeAt", payload.lastScrapeAt);
