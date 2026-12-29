@@ -46,7 +46,15 @@ function buildProxyRequestUrl(opts, targetUrl) {
 
 async function fetchDocument(opts, targetUrl) {
   const { url: endpoint, format } = buildProxyRequestUrl(opts, targetUrl);
-  const resp = await fetch(endpoint);
+  let resp;
+  try {
+    resp = await fetch(endpoint);
+  } catch (err) {
+    if (format === "allorigins") {
+      throw new Error("Public AllOrigins proxy blocked/timed out (CORS/500). Switch to Cloudflare Worker in Settings.");
+    }
+    throw err;
+  }
 
   if (format === "worker") {
     let data;
