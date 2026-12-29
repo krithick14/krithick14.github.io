@@ -196,8 +196,8 @@ export async function exportBackup() {
   const [movies, savedMap, proxyMode, proxyUrl, sourceBaseUrl, lastScrapeAt] = await Promise.all([
     getAllMovies(),
     getSavedMap(),
-    getMeta("proxyMode", "allorigins"),
-    getMeta("proxyUrl", ""),
+    getMeta("proxyMode", "worker"),
+    getMeta("proxyUrl", "https://moviesflix-proxy.snn-chn-2026.workers.dev"),
     getMeta("sourceBaseUrl", "https://moviesda37.com/"),
     getMeta("lastScrapeAt", null),
   ]);

@@ -3,10 +3,11 @@ import * as scraper from "./scraper.js";
 import { lookupTmdb, testTmdbDirect } from "./tmdb.js";
 
 const INITIAL_SCRAPE_PAGES = 2;
+const DEFAULT_WORKER_URL = "https://moviesflix-proxy.snn-chn-2026.workers.dev";
 
 const state = {
-  proxyMode: "allorigins",
-  proxyUrl: "",
+  proxyMode: "worker",
+  proxyUrl: DEFAULT_WORKER_URL,
   sourceBaseUrl: scraper.DEFAULT_SOURCE_URL,
   tmdbToken: "",
   movies: [],
@@ -231,15 +232,15 @@ async function refreshMemoryState() {
   const [movies, savedMap, proxyMode, proxyUrl, sourceBaseUrl, tmdbToken] = await Promise.all([
     db.getAllMovies(),
     db.getSavedMap(),
-    db.getMeta("proxyMode", "allorigins"),
-    db.getMeta("proxyUrl", ""),
+    db.getMeta("proxyMode", "worker"),
+    db.getMeta("proxyUrl", DEFAULT_WORKER_URL),
     db.getMeta("sourceBaseUrl", scraper.DEFAULT_SOURCE_URL),
     db.getMeta("tmdbToken", ""),
   ]);
   state.movies = movies;
   state.savedMap = savedMap;
-  state.proxyMode = proxyMode || "allorigins";
-  state.proxyUrl = proxyUrl || "";
+  state.proxyMode = proxyMode || "worker";
+  state.proxyUrl = proxyUrl || DEFAULT_WORKER_URL;
   state.sourceBaseUrl = scraper.normalizeBaseUrl(sourceBaseUrl, scraper.DEFAULT_SOURCE_URL);
   state.tmdbToken = tmdbToken || "";
 }
