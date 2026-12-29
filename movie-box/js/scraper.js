@@ -81,10 +81,14 @@ function isIntermediateLink(urlStr, sourceHost = "moviesda37.com") {
     return (
       path.includes("/download/file/") ||
       path.includes("/download/page/") ||
+      path.includes("/open/file/") ||
+      path.includes("/open/page/") ||
       host.endsWith("moviespage.xyz") ||
       host.endsWith("downloadpage.xyz") ||
+      host.endsWith("kollyview.xyz") ||
+      host.endsWith("kollydown.xyz") ||
       host.endsWith(sourceHost) ||
-      host.endsWith("moviesda37.com")
+      /^(?:[a-z0-9-]+\.)*moviesda\d*\.(?:com|mobi|net|org|xyz)$/i.test(host)
     );
   } catch {
     return false;

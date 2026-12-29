@@ -1,4 +1,4 @@
-const CACHE_NAME = "moviesflix-pwa-v5";
+const CACHE_NAME = "moviesflix-pwa-v6";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
